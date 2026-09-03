@@ -15,3 +15,9 @@ export interface Pokemon {
   abilities: string[];
   stats: PokemonStats;
 }
+
+export interface StructuredAnalysis {
+  resumen: string;
+  rol_competitivo: string;
+  curiosidad: string;
+}

@@ -97,6 +97,27 @@ app/
 tests/        pytest + respx (red) + unittest.mock (LLM)
 ```
 
+### `POST /pokemon/{name}/analysis/structured`
+
+```json
+{
+  "name": "pikachu",
+  "analysis": {
+    "resumen": "...",
+    "rol_competitivo": "...",
+    "curiosidad": "..."
+  }
+}
+```
+
+Mismo pre-flight que los otros dos. La diferencia de fondo: no parseamos texto libre
+a mano con regex/`json.loads` cruzando los dedos — le pasamos el modelo Pydantic
+`StructuredAnalysis` directo como `response_format` a `client.chat.completions.parse`
+(structured outputs), y el proveedor garantiza que la respuesta cumple ese schema. Si
+el proveedor rechaza completarlo (`message.parsed is None`, ej. por un filtro de
+contenido), lo tratamos como una falla del proveedor más → `502`, no un 200 con un
+campo vacío.
+
 ## Rate limiting
 
 `POST /pokemon/{name}/analysis` y `.../analysis/stream` comparten el mismo límite: 5

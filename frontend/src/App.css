@@ -110,6 +110,21 @@
   line-height: 1.5;
 }
 
+.structured-analysis {
+  margin-top: 1rem;
+}
+
+.structured-analysis dt {
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.structured-analysis dd {
+  margin: 0.15rem 0 0;
+  line-height: 1.4;
+}
+
 .analysis-cursor {
   display: inline-block;
   width: 0.5em;

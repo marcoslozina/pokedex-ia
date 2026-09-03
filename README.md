@@ -4,8 +4,9 @@ Challenge auto-impuesto para entrenar dominio de **FastAPI (Python) + React +
 integración con un LLM**, en el mismo formato que `../fullstack-js-challenge/`: un
 enunciado con contrato exacto, resuelto en fases documentadas.
 
-**Estado: implementado — requisitos obligatorios + 5 opcionales (cache TTL, historial,
-Docker, streaming, rate limiting), lint limpio en ambos lados.**
+**Estado: implementado — TODOS los requisitos obligatorios y TODOS los opcionales del
+enunciado (cache TTL, historial, Docker, streaming, rate limiting, structured output),
+lint limpio en ambos lados.**
 
 - [`ENUNCIADO.md`](./ENUNCIADO.md) — el contrato completo: endpoints, schemas JSON,
   requisitos técnicos.
@@ -67,11 +68,11 @@ crash. Verificado en este mismo desarrollo: ver `backend/README.md`, sección
 | Backend — `GET /pokemon/{name}` (fetch PokeAPI, reshape, 404 controlado) | Hecho (obligatorio) |
 | Backend — `POST /pokemon/{name}/analysis` (integración LLM, errores controlados) | Hecho (obligatorio) |
 | Backend — arquitectura en capas (routers/services/schemas/core) | Hecho (obligatorio) |
-| Backend — tests pytest + respx (red) + mock del LLM, sin tocar internet real | Hecho (obligatorio) — 16/16 passing |
+| Backend — tests pytest + respx (red) + mock del LLM, sin tocar internet real | Hecho (obligatorio) — 19/19 passing |
 | Frontend — búsqueda con debounce + tabla/card de datos | Hecho (obligatorio) |
 | Frontend — hooks funcionales (`usePokemon`, `useAnalysis`, custom hook de debounce) | Hecho (obligatorio) |
 | Frontend — botón de análisis IA separado, con su propio loading | Hecho (obligatorio) |
-| Frontend — tests Vitest + RTL mockeando `fetch` | Hecho (obligatorio) — 9/9 passing |
+| Frontend — tests Vitest + RTL mockeando `fetch` | Hecho (obligatorio) — 11/11 passing |
 | Backend — cache TTL en memoria para `GET /pokemon/{name}` | Hecho (opcional) |
 | Frontend — `AbortController` (evita carrera de requests en la búsqueda) | Hecho (opcional) |
 | Frontend — historial de últimas 5 búsquedas (`localStorage`) | Hecho (opcional) |
@@ -80,15 +81,15 @@ crash. Verificado en este mismo desarrollo: ver `backend/README.md`, sección
 | Frontend — lint (`oxlint`) | Hecho — 0 warnings (2 originales resueltos: uno refactorizado, uno documentado con `oxlint-disable` + motivo, ver `frontend/README.md`) |
 | Streaming (SSE) del análisis IA | Hecho (opcional) — `POST /pokemon/{name}/analysis/stream`, verificado con tests (pre-flight vs mid-stream error) y en navegador; falta ver el texto real apareciendo palabra por palabra, eso necesita tu `OPENAI_API_KEY` |
 | Rate limiting en `/analysis` y `/analysis/stream` | Hecho (opcional) — 5/60s por IP, compartido entre ambos endpoints, verificado con tests y en vivo (curl) |
-| Structured output del LLM (JSON tipado en vez de texto libre) | No implementado — próximo prompt suelto de la Fase 10 |
+| Structured output del LLM (JSON tipado en vez de texto libre) | Hecho (opcional) — `POST /pokemon/{name}/analysis/structured` con `client.chat.completions.parse` + Pydantic, botón separado en el frontend, verificado con tests y en navegador |
 
 ## Checklist final (auto-evaluación, mismo criterio que `fullstack-js-challenge/`)
 
 - [x] `uv sync && uv run uvicorn app.main:app` levanta el backend sin tocar nada más
       que copiar `.env`.
-- [x] `uv run pytest` corre y pasa (16/16) sin depender de internet ni de una API key real.
+- [x] `uv run pytest` corre y pasa (19/19) sin depender de internet ni de una API key real.
 - [x] `npm install && npm run dev` levanta el frontend y muestra datos reales de PokeAPI.
-- [x] `npm run test` corre y pasa (9/9) mockeando `fetch`.
+- [x] `npm run test` corre y pasa (11/11) mockeando `fetch`.
 - [x] `uv run ruff check .` y `npm run lint` corren limpios (0 findings).
 - [x] El JSON de `/pokemon/{name}` calza exacto con el contrato de `ENUNCIADO.md`.
 - [x] `docker compose up --build` levanta ambos servicios y responden (verificado).

@@ -37,10 +37,11 @@ src/
     errors.ts              PokemonNotFoundError vs NetworkError (error de producto vs técnico)
     pokemonApi.ts           fetch tipado a los dos endpoints
   hooks/
-    usePokemon.ts           fetch de GET /pokemon/{name}, con AbortController + debounce upstream
-    useAnalysis.ts          consume el stream SSE de POST /pokemon/{name}/analysis/stream
-    useDebouncedValue.ts    hook genérico de debounce, reusado por PokemonSearch
-    useSearchHistory.ts     últimas 5 búsquedas exitosas en localStorage
+    usePokemon.ts               fetch de GET /pokemon/{name}, con AbortController + debounce upstream
+    useAnalysis.ts               consume el stream SSE de POST /pokemon/{name}/analysis/stream
+    useStructuredAnalysis.ts     fetch de POST /pokemon/{name}/analysis/structured (JSON tipado)
+    useDebouncedValue.ts         hook genérico de debounce, reusado por PokemonSearch
+    useSearchHistory.ts          últimas 5 búsquedas exitosas en localStorage
   components/
     PokemonSearch.tsx       input + historial + estados de búsqueda (loading/not_found/network/success)
     PokemonCard.tsx         datos del Pokémon + botón de análisis IA

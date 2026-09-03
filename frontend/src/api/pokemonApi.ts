@@ -1,4 +1,4 @@
-import type { Pokemon } from "../types/pokemon";
+import type { Pokemon, StructuredAnalysis } from "../types/pokemon";
 import { NetworkError, PokemonNotFoundError } from "./errors";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
@@ -37,6 +37,26 @@ export async function fetchAnalysis(name: string): Promise<string> {
   }
 
   const data: { analysis: string } = await response.json();
+  return data.analysis;
+}
+
+export async function fetchStructuredAnalysis(name: string): Promise<StructuredAnalysis> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/pokemon/${encodeURIComponent(name)}/analysis/structured`,
+      { method: "POST" },
+    );
+  } catch {
+    throw new NetworkError("No se pudo conectar con el servidor");
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ detail: null }));
+    throw new NetworkError(body.detail ?? `El servidor respondió ${response.status}`);
+  }
+
+  const data: { analysis: StructuredAnalysis } = await response.json();
   return data.analysis;
 }
 

@@ -6,6 +6,7 @@ from openai.types.chat import ChatCompletionChunk
 
 from app.core.config import settings
 from app.core.exceptions import ExternalServiceError
+from app.schemas.analysis import StructuredAnalysis
 from app.schemas.pokemon import PokemonResponse
 
 SYSTEM_PROMPT = (
@@ -13,6 +14,11 @@ SYSTEM_PROMPT = (
     "escribís un análisis corto (2-3 párrafos, en español) cubriendo: su rol "
     "competitivo probable según sus stats, contra qué tipos tiene ventaja o "
     "desventaja, y una curiosidad breve. No inventes datos que no te di."
+)
+
+SYSTEM_PROMPT_STRUCTURED = (
+    "Sos un analista competitivo de Pokémon. Te paso los datos de un Pokémon y "
+    "completás el schema pedido en español. No inventes datos que no te di."
 )
 
 
@@ -48,6 +54,35 @@ async def generate_analysis(pokemon: PokemonResponse) -> str:
         raise ExternalServiceError("LLM", str(exc)) from exc
 
     return response.choices[0].message.content or ""
+
+
+async def generate_structured_analysis(pokemon: PokemonResponse) -> StructuredAnalysis:
+    # A diferencia de generate_analysis, acá NO parseamos texto libre a mano —
+    # le pasamos el schema de Pydantic directo como response_format y el
+    # proveedor garantiza que la respuesta lo cumple (structured outputs).
+    # Nada de regex ni json.loads con try/except cruzando los dedos.
+    try:
+        client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=settings.llm_timeout_seconds)
+        completion = await client.chat.completions.parse(
+            model=settings.llm_model,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT_STRUCTURED},
+                {"role": "user", "content": _build_user_prompt(pokemon)},
+            ],
+            response_format=StructuredAnalysis,
+        )
+    except APITimeoutError as exc:
+        raise ExternalServiceError("LLM", "timeout") from exc
+    except OpenAIError as exc:
+        raise ExternalServiceError("LLM", str(exc)) from exc
+
+    parsed = completion.choices[0].message.parsed
+    if parsed is None:
+        # El proveedor rechazó completar el schema (ej: refusal por contenido).
+        # No es un error de red/config — es una respuesta válida que no
+        # cumple lo que pedimos, y la tratamos como falla del proveedor igual.
+        raise ExternalServiceError("LLM", "no se pudo generar una respuesta estructurada")
+    return parsed
 
 
 async def start_stream(pokemon: PokemonResponse) -> AsyncStream[ChatCompletionChunk]:

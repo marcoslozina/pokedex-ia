@@ -1,5 +1,6 @@
 import type { Pokemon } from "../types/pokemon";
 import { useAnalysis } from "../hooks/useAnalysis";
+import { useStructuredAnalysis } from "../hooks/useStructuredAnalysis";
 
 interface Props {
   pokemon: Pokemon;
@@ -9,6 +10,7 @@ const MAX_STAT = 200; // tope visual razonable para stats base de Pokémon
 
 export function PokemonCard({ pokemon }: Props) {
   const { analysis, status, errorMessage, generate } = useAnalysis(pokemon.name);
+  const structured = useStructuredAnalysis(pokemon.name);
 
   return (
     <article className="pokemon-card">
@@ -62,6 +64,22 @@ export function PokemonCard({ pokemon }: Props) {
           {analysis}
           {status === "streaming" && <span className="analysis-cursor" aria-hidden="true" />}
         </p>
+      )}
+
+      <button onClick={structured.generate} disabled={structured.status === "loading"}>
+        {structured.status === "loading" ? "Generando..." : "Ver análisis estructurado"}
+      </button>
+
+      {structured.status === "error" && <p role="alert">{structured.errorMessage}</p>}
+      {structured.status === "success" && structured.analysis && (
+        <dl className="structured-analysis">
+          <dt>Resumen</dt>
+          <dd>{structured.analysis.resumen}</dd>
+          <dt>Rol competitivo</dt>
+          <dd>{structured.analysis.rol_competitivo}</dd>
+          <dt>Curiosidad</dt>
+          <dd>{structured.analysis.curiosidad}</dd>
+        </dl>
       )}
     </article>
   );
