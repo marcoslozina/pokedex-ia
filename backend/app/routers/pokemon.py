@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app.core.exceptions import ExternalServiceError, PokemonNotFoundError
+from app.core.rate_limit import enforce_analysis_rate_limit
 from app.schemas.analysis import AnalysisResponse
 from app.schemas.pokemon import PokemonResponse
 from app.services import llm, pokeapi
@@ -19,7 +20,11 @@ async def get_pokemon(name: str) -> PokemonResponse:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-@router.post("/{name}/analysis", response_model=AnalysisResponse)
+@router.post(
+    "/{name}/analysis",
+    response_model=AnalysisResponse,
+    dependencies=[Depends(enforce_analysis_rate_limit)],
+)
 async def post_pokemon_analysis(name: str) -> AnalysisResponse:
     # Resolvemos el Pokémon nosotros mismos — no confiamos en que el frontend
     # nos mande sus datos, así el 404 sale ANTES de gastar un solo token del LLM.
@@ -38,7 +43,10 @@ async def post_pokemon_analysis(name: str) -> AnalysisResponse:
     return AnalysisResponse(name=pokemon.name, analysis=analysis)
 
 
-@router.post("/{name}/analysis/stream")
+@router.post(
+    "/{name}/analysis/stream",
+    dependencies=[Depends(enforce_analysis_rate_limit)],
+)
 async def post_pokemon_analysis_stream(name: str) -> StreamingResponse:
     # Mismo pre-flight que el endpoint no-streameado: el 404 y los errores de
     # conexión al LLM salen ANTES de comprometernos a un 200 + StreamingResponse.

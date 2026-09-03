@@ -97,6 +97,25 @@ app/
 tests/        pytest + respx (red) + unittest.mock (LLM)
 ```
 
+## Rate limiting
+
+`POST /pokemon/{name}/analysis` y `.../analysis/stream` comparten el mismo límite: 5
+pedidos cada 60s **por IP** (`ANALYSIS_RATE_LIMIT_MAX` / `ANALYSIS_RATE_LIMIT_WINDOW_SECONDS`
+en `.env`), implementado como una FastAPI `Depends`, no como lógica pegada en el
+handler — así se ve declarativamente en la firma del endpoint qué política aplica,
+sin leer el cuerpo de la función.
+
+Dos decisiones de diseño que vale la pena poder defender:
+
+- **Cuenta TODOS los intentos, no solo los que llegan a costar tokens reales.** Un
+  404 o un 502 (LLM caído) también gastan cupo. Es a propósito: el objetivo acá es
+  proteger el endpoint de ser hammereado, no solo el costo del LLM — y contar solo
+  éxitos dejaría a alguien pegarle sin límite a nombres que sabe que van a fallar.
+- **El límite es por IP, no por Pokémon**, y **se comparte entre `/analysis` y
+  `/analysis/stream`** (mismo singleton `analysis_rate_limiter`) — pedir 5 análisis de
+  Pokémon distintos, o 5 veces el mismo, o una mezcla entre streameado y no
+  streameado, gasta el mismo cupo. El costo real (llamadas al LLM) es el mismo.
+
 ## Decisiones de diseño
 
 - **`httpx.AsyncClient`, no `requests`**: `requests` es sync y bloquea el event loop de

@@ -14,6 +14,9 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
+    analysis_rate_limit_max: int = 5
+    analysis_rate_limit_window_seconds: float = 60.0
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

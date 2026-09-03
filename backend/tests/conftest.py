@@ -2,6 +2,7 @@ import pytest
 import respx
 from httpx import ASGITransport, AsyncClient
 
+from app.core.rate_limit import analysis_rate_limiter
 from app.main import app
 from app.services import pokeapi as pokeapi_service
 
@@ -46,4 +47,15 @@ def _reset_pokeapi_cache():
     # test posterior que espera un 502 (mockeando un fallo de red) reciba en
     # cambio el valor cacheado del test anterior — un false negative silencioso.
     pokeapi_service._cache.clear()
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    # Mismo motivo que el fixture de arriba: el ASGI test client no manda una
+    # IP real (request.client es None → cae en la key "unknown"), así que SIN
+    # este reset, los ~7 tests que pegan a /analysis o /analysis/stream en
+    # toda la suite comparten el mismo cupo y el test 6 en adelante fallaría
+    # con un 429 que no tiene nada que ver con lo que ese test intenta probar.
+    analysis_rate_limiter.clear()
     yield
