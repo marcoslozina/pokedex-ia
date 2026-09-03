@@ -1,0 +1,99 @@
+# Pokedex IA — Backend (FastAPI)
+
+API REST que consume la [PokeAPI](https://pokeapi.co/) pública, la reformatea a un
+contrato propio, y expone un segundo endpoint que le pasa esos datos a un LLM (OpenAI)
+para generar un análisis competitivo corto.
+
+## Correrlo
+
+```bash
+cp env.example .env   # completá OPENAI_API_KEY con tu key real
+uv sync
+uv run uvicorn app.main:app --reload   # http://localhost:8000
+```
+
+Sin `.env`/`OPENAI_API_KEY`, `GET /pokemon/{name}` funciona igual (no depende del LLM);
+`POST /pokemon/{name}/analysis` responde un 502 controlado en vez de explotar — ver
+"Decisiones de diseño" más abajo.
+
+## Tests
+
+```bash
+uv run pytest -v
+```
+
+## Lint
+
+```bash
+uv run ruff check .
+```
+
+Ningún test toca la red real: `respx` mockea PokeAPI, `unittest.mock` mockea el cliente
+de OpenAI. Corren en milisegundos y no gastan tokens.
+
+## Endpoints
+
+### `GET /pokemon/{name}`
+
+```json
+{
+  "id": 25,
+  "name": "pikachu",
+  "sprite": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png",
+  "types": ["electric"],
+  "abilities": ["static", "lightning-rod"],
+  "stats": {
+    "hp": 35, "attack": 55, "defense": 40,
+    "special_attack": 50, "special_defense": 50, "speed": 90
+  }
+}
+```
+
+- `404 {"detail": "Pokemon '<name>' not found"}` si no existe.
+- `502 {"detail": "PokeAPI error: ..."}` si PokeAPI no responde (timeout, 5xx).
+- Cacheado en memoria con TTL (`POKEAPI_CACHE_TTL_SECONDS`, default 300s) por nombre.
+
+### `POST /pokemon/{name}/analysis`
+
+```json
+{ "name": "pikachu", "analysis": "Pikachu es un Pokémon eléctrico rápido pero frágil..." }
+```
+
+- Resuelve el Pokémon internamente (no confía en un body del frontend) → un 404 sale
+  **antes** de llamar al LLM, así no se gasta un solo token en un nombre inválido.
+- `502 {"detail": "LLM error: ..."}` si el proveedor falla, tarda, o faltan credenciales.
+
+## Estructura
+
+```
+app/
+  routers/    HTTP: recibe el request, llama al service, traduce excepciones a status codes
+  services/   lógica: pokeapi.py (fetch + reshape + cache), llm.py (prompt + llamada al LLM)
+  schemas/    modelos Pydantic de request/response
+  core/       config.py (Settings), exceptions.py, cache.py (TTLCache genérico)
+tests/        pytest + respx (red) + unittest.mock (LLM)
+```
+
+## Decisiones de diseño
+
+- **`httpx.AsyncClient`, no `requests`**: `requests` es sync y bloquea el event loop de
+  FastAPI — con tráfico concurrente, una llamada lenta a PokeAPI frena a todos los demás
+  requests que esté sirviendo el proceso.
+- **Excepciones propias por capa**: `services/` lanza `PokemonNotFoundError` /
+  `ExternalServiceError`, nunca `HTTPException` — esa traducción a status code es
+  responsabilidad exclusiva del router. Así el service es reusable (p.ej. desde
+  `llm.py`, que llama a `pokeapi.get_pokemon` directamente) sin acoplarse a FastAPI.
+- **`OpenAIError`, no `APIError`, en el `except` de `llm.py`**: la excepción de
+  "faltan credenciales" la tira el *constructor* del cliente (`AsyncOpenAI(...)`) como
+  `OpenAIError` genérico, no como `APIError` (que es para errores de una llamada ya
+  hecha). Atrapar solo `APIError` dejaba pasar un 500 pelado exactamente en el caso más
+  común de configuración mal hecha — se encontró este bug corriendo el endpoint a mano
+  sin `.env`, no leyendo el código.
+- **Cache TTL simple, no Redis**: para el volumen de este challenge, un dict en memoria
+  con expiración por entrada alcanza y sobra. La pieza reusable (`TTLCache`) recibe un
+  `clock` inyectable para poder testear el vencimiento sin `time.sleep` real.
+- **El cache es un singleton a nivel módulo** → los tests necesitan un fixture
+  `autouse` que lo resetea entre corridas (`tests/conftest.py`), si no un test que puebla
+  el cache con "pikachu" hace que un test posterior (que espera un fallo de red mockeado)
+  reciba en cambio el valor cacheado del test anterior. Es el mismo tipo de gotcha que
+  documentaste en la guía del challenge JS con los archivos CSV "vacíos".

@@ -1,0 +1,35 @@
+# Pokedex IA Challenge — Docker Compose
+#
+# Levanta los dos servicios:
+#   - backend:  FastAPI + PokeAPI + LLM, publicado en el puerto 8000 del host
+#   - frontend: build de producción de Vite, servido como estático en 5173
+#
+# El frontend le pega al backend directamente desde el NAVEGADOR
+# (http://localhost:8000 — default hardcodeado en
+# frontend/src/api/pokemonApi.ts si no seteás VITE_API_BASE_URL), no desde
+# adentro del contenedor. Por eso alcanza con publicar el puerto del backend
+# al host; no hace falta wiring de red interna de Docker entre servicios.
+#
+# El backend necesita OPENAI_API_KEY para que /analysis funcione de verdad.
+# Copiá backend/env.example a backend/.env con tu key real antes de levantar
+# esto. Si no lo hacés, el resto de la app funciona igual (GET /pokemon/{name}
+# con cache) y /analysis responde un 502 controlado en vez de explotar — ver
+# la Fase 4 de PROMPTS_DESARROLLO_INCREMENTAL.md.
+
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: ./backend/.env
+        required: false
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
