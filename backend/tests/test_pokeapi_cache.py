@@ -18,9 +18,7 @@ async def test_second_request_for_same_pokemon_hits_cache_not_pokeapi(client, mo
 
 
 async def test_cache_is_per_pokemon_not_global(client, mocked_pokeapi):
-    mocked_pokeapi.get("/pokemon/pikachu").mock(
-        return_value=httpx.Response(200, json=RAW_PIKACHU)
-    )
+    mocked_pokeapi.get("/pokemon/pikachu").mock(return_value=httpx.Response(200, json=RAW_PIKACHU))
     raw_bulbasaur = {**RAW_PIKACHU, "id": 1, "name": "bulbasaur"}
     bulbasaur_route = mocked_pokeapi.get("/pokemon/bulbasaur").mock(
         return_value=httpx.Response(200, json=raw_bulbasaur)

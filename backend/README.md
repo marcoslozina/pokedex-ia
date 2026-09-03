@@ -26,6 +26,7 @@ uv run pytest -v
 
 ```bash
 uv run ruff check .
+uv run ruff format --check .
 ```
 
 Ningún test toca la red real: `respx` mockea PokeAPI, `unittest.mock` mockea el cliente

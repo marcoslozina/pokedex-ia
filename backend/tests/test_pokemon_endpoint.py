@@ -4,9 +4,7 @@ from tests.conftest import RAW_PIKACHU
 
 
 async def test_get_pokemon_success(client, mocked_pokeapi):
-    mocked_pokeapi.get("/pokemon/pikachu").mock(
-        return_value=httpx.Response(200, json=RAW_PIKACHU)
-    )
+    mocked_pokeapi.get("/pokemon/pikachu").mock(return_value=httpx.Response(200, json=RAW_PIKACHU))
 
     response = await client.get("/pokemon/pikachu")
 
@@ -38,9 +36,7 @@ async def test_get_pokemon_not_found(client, mocked_pokeapi):
 
 
 async def test_get_pokemon_upstream_down(client, mocked_pokeapi):
-    mocked_pokeapi.get("/pokemon/pikachu").mock(
-        side_effect=httpx.ConnectTimeout("boom")
-    )
+    mocked_pokeapi.get("/pokemon/pikachu").mock(side_effect=httpx.ConnectTimeout("boom"))
 
     response = await client.get("/pokemon/pikachu")
 

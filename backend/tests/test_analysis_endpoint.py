@@ -20,9 +20,7 @@ def _fake_openai_client(content: str | None = None, side_effect=None):
 
 
 async def test_post_analysis_success(client, mocked_pokeapi, monkeypatch):
-    mocked_pokeapi.get("/pokemon/pikachu").mock(
-        return_value=httpx.Response(200, json=RAW_PIKACHU)
-    )
+    mocked_pokeapi.get("/pokemon/pikachu").mock(return_value=httpx.Response(200, json=RAW_PIKACHU))
     fake_openai = _fake_openai_client(content="Pikachu es rápido pero frágil...")
     monkeypatch.setattr("app.services.llm.AsyncOpenAI", lambda **kwargs: fake_openai)
 
@@ -49,9 +47,7 @@ async def test_post_analysis_pokemon_not_found_never_calls_llm(client, mocked_po
 
 
 async def test_post_analysis_llm_timeout(client, mocked_pokeapi, monkeypatch):
-    mocked_pokeapi.get("/pokemon/pikachu").mock(
-        return_value=httpx.Response(200, json=RAW_PIKACHU)
-    )
+    mocked_pokeapi.get("/pokemon/pikachu").mock(return_value=httpx.Response(200, json=RAW_PIKACHU))
     fake_request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
     fake_openai = _fake_openai_client(side_effect=APITimeoutError(fake_request))
     monkeypatch.setattr("app.services.llm.AsyncOpenAI", lambda **kwargs: fake_openai)

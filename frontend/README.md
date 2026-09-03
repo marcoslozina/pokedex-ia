@@ -55,8 +55,12 @@ clickeables arriba de la card; clickear uno repite esa búsqueda.
 - **Vite, no Create React App**: CRA está deprecado y esconde el toolchain; Vite es lo
   que un frontend senior elige hoy, y no hay ningún enunciado ajeno (como en el
   challenge JS) que obligue a armar Webpack a mano acá.
-- **TypeScript**: señal más fuerte que JS en una entrevista senior, y sin restricciones
-  externas que lo prohíban esta vez.
+- **TypeScript en modo `strict` + `noUncheckedIndexedAccess`**: el template de Vite no
+  lo activa por default en esta versión — se agregó a mano en `tsconfig.app.json`. Sin
+  esto, "usamos TypeScript" es solo la extensión del archivo; `any` implícito y accesos
+  no chequeados a índices pasan sin avisar. El código ya compilaba limpio con `strict`
+  encendido (no hizo falta tocar nada más), lo cual es la mejor señal de que se escribió
+  con tipos en mente desde el principio, no que se activó strict después y se parcheó.
 - **`usePokemon` y `useAnalysis` son hooks separados**, cada uno con su propio
   `status`/`error`, aunque ambos terminan en la misma `PokemonCard`. Un solo hook
   compartido haría que el loading del análisis IA (que tarda segundos, un LLM real) pise

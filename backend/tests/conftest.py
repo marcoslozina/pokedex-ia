@@ -10,7 +10,9 @@ from app.services import pokeapi as pokeapi_service
 RAW_PIKACHU = {
     "id": 25,
     "name": "pikachu",
-    "sprites": {"front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png"},
+    "sprites": {
+        "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png"
+    },
     "types": [{"type": {"name": "electric"}}],
     "abilities": [{"ability": {"name": "static"}}, {"ability": {"name": "lightning-rod"}}],
     "stats": [
