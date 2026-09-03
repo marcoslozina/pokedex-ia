@@ -90,6 +90,14 @@ tests/        pytest + respx (red) + unittest.mock (LLM)
   hecha). Atrapar solo `APIError` dejaba pasar un 500 pelado exactamente en el caso más
   común de configuración mal hecha — se encontró este bug corriendo el endpoint a mano
   sin `.env`, no leyendo el código.
+- **`CMD ["uv", "run", "--no-sync", ...]` en el Dockerfile, no `uv run` a secas**: sin
+  `--no-sync`, `uv run` reconcilia el venv contra `uv.lock` en CADA arranque del
+  contenedor — incluyendo el grupo `[dev]` (`ruff`, `pytest`), a pesar de que el build
+  ya corrió `uv sync --frozen --no-dev`. Se detectó viendo los logs del contenedor:
+  bajaba `ruff` (9.8MB) y `pygments` de internet al arrancar, agregando latencia y una
+  dependencia de red en runtime que una imagen ya buildeada no debería tener. Con
+  `--no-sync` el contenedor arranca directo, sin tocar la red, y el venv de producción
+  queda lean (verificado: `ruff` no está instalado adentro del contenedor).
 - **Cache TTL simple, no Redis**: para el volumen de este challenge, un dict en memoria
   con expiración por entrada alcanza y sobra. La pieza reusable (`TTLCache`) recibe un
   `clock` inyectable para poder testear el vencimiento sin `time.sleep` real.
