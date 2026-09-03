@@ -64,6 +64,28 @@ de OpenAI. Corren en milisegundos y no gastan tokens.
   **antes** de llamar al LLM, así no se gasta un solo token en un nombre inválido.
 - `502 {"detail": "LLM error: ..."}` si el proveedor falla, tarda, o faltan credenciales.
 
+### `POST /pokemon/{name}/analysis/stream`
+
+Misma idea, pero streameada: `Content-Type: text/event-stream`, un evento SSE por
+pedazo de texto a medida que el LLM lo genera:
+
+```
+data: {"delta": "Pikachu es"}
+
+data: {"delta": " un Pokémon eléctrico..."}
+
+data: [DONE]
+```
+
+Mismo pre-flight que la versión no-streameada (404 y errores de conexión al LLM
+salen como status codes normales, **antes** de que se abra el stream). La diferencia
+importa para el caso en que el LLM falla **a mitad del streaming**, después de que el
+200 y el primer chunk ya salieron por el cable: ahí ya no se puede cambiar el status
+code, así que el error viaja como un evento SSE más (`data: {"error": "..."}`) en vez
+de una respuesta HTTP de error. Ver `app/services/llm.py` (`start_stream` vs
+`iter_stream_chunks`) y los tests en `tests/test_analysis_stream_endpoint.py`, que
+cubren los tres casos por separado.
+
 ## Estructura
 
 ```

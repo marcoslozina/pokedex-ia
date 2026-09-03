@@ -1,4 +1,8 @@
-from openai import APITimeoutError, AsyncOpenAI, OpenAIError
+import json
+from collections.abc import AsyncGenerator
+
+from openai import APITimeoutError, AsyncOpenAI, AsyncStream, OpenAIError
+from openai.types.chat import ChatCompletionChunk
 
 from app.core.config import settings
 from app.core.exceptions import ExternalServiceError
@@ -44,3 +48,45 @@ async def generate_analysis(pokemon: PokemonResponse) -> str:
         raise ExternalServiceError("LLM", str(exc)) from exc
 
     return response.choices[0].message.content or ""
+
+
+async def start_stream(pokemon: PokemonResponse) -> AsyncStream[ChatCompletionChunk]:
+    """Abre la conexión de streaming con el LLM, sin consumirla todavía.
+
+    Separado de `iter_stream_chunks` a propósito: acá es donde un error de
+    config/red (credenciales, timeout, conexión rechazada) todavía puede
+    traducirse a un status code HTTP normal en el router. Una vez que el
+    stream arranca a mandar chunks, el 200 OK ya salió por el cable — un
+    error a mitad de camino ya no puede cambiar el status code.
+    """
+    try:
+        client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=settings.llm_timeout_seconds)
+        return await client.chat.completions.create(
+            model=settings.llm_model,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": _build_user_prompt(pokemon)},
+            ],
+            stream=True,
+        )
+    except APITimeoutError as exc:
+        raise ExternalServiceError("LLM", "timeout") from exc
+    except OpenAIError as exc:
+        raise ExternalServiceError("LLM", str(exc)) from exc
+
+
+async def iter_stream_chunks(stream: AsyncStream[ChatCompletionChunk]) -> AsyncGenerator[str, None]:
+    """Formatea el stream ya abierto como eventos SSE (`data: {...}\\n\\n`).
+
+    Un error ACÁ (a mitad del streaming) no puede levantarse como excepción
+    HTTP normal — los headers 200 ya se mandaron. Se manda como un evento SSE
+    de error dentro del stream mismo, y el cliente decide qué hacer con eso.
+    """
+    try:
+        async for chunk in stream:
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield f"data: {json.dumps({'delta': delta})}\n\n"
+        yield "data: [DONE]\n\n"
+    except OpenAIError as exc:
+        yield f"data: {json.dumps({'error': str(exc)})}\n\n"

@@ -52,12 +52,17 @@ export function PokemonCard({ pokemon }: Props) {
         ))}
       </ul>
 
-      <button onClick={generate} disabled={status === "loading"}>
+      <button onClick={generate} disabled={status === "loading" || status === "streaming"}>
         {status === "loading" ? "Generando análisis..." : "Generar análisis IA"}
       </button>
 
       {status === "error" && <p role="alert">{errorMessage}</p>}
-      {status === "success" && analysis && <p className="analysis">{analysis}</p>}
+      {(status === "streaming" || status === "success") && analysis && (
+        <p className="analysis">
+          {analysis}
+          {status === "streaming" && <span className="analysis-cursor" aria-hidden="true" />}
+        </p>
+      )}
     </article>
   );
 }

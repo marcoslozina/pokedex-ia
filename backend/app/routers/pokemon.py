@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 
 from app.core.exceptions import ExternalServiceError, PokemonNotFoundError
 from app.schemas.analysis import AnalysisResponse
@@ -35,3 +36,22 @@ async def post_pokemon_analysis(name: str) -> AnalysisResponse:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     return AnalysisResponse(name=pokemon.name, analysis=analysis)
+
+
+@router.post("/{name}/analysis/stream")
+async def post_pokemon_analysis_stream(name: str) -> StreamingResponse:
+    # Mismo pre-flight que el endpoint no-streameado: el 404 y los errores de
+    # conexión al LLM salen ANTES de comprometernos a un 200 + StreamingResponse.
+    try:
+        pokemon = await pokeapi.get_pokemon(name)
+    except PokemonNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ExternalServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    try:
+        stream = await llm.start_stream(pokemon)
+    except ExternalServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return StreamingResponse(llm.iter_stream_chunks(stream), media_type="text/event-stream")

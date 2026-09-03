@@ -38,8 +38,9 @@ src/
     pokemonApi.ts           fetch tipado a los dos endpoints
   hooks/
     usePokemon.ts           fetch de GET /pokemon/{name}, con AbortController + debounce upstream
-    useAnalysis.ts          fetch de POST /pokemon/{name}/analysis, acción explícita del usuario
+    useAnalysis.ts          consume el stream SSE de POST /pokemon/{name}/analysis/stream
     useDebouncedValue.ts    hook genérico de debounce, reusado por PokemonSearch
+    useSearchHistory.ts     últimas 5 búsquedas exitosas en localStorage
   components/
     PokemonSearch.tsx       input + historial + estados de búsqueda (loading/not_found/network/success)
     PokemonCard.tsx         datos del Pokémon + botón de análisis IA
@@ -77,6 +78,26 @@ clickeables arriba de la card; clickear uno repite esa búsqueda.
   'network'`) en vez de un solo string de error — la UI necesita mostrar mensajes
   distintos ("no existe ese Pokémon" vs "no se pudo conectar, reintentá"), y eso requiere
   que el tipo de error sobreviva desde `pokemonApi.ts` hasta el componente.
+
+## Streaming (SSE) del análisis IA
+
+`useAnalysis` ya no espera la respuesta completa del backend: consume
+`POST /pokemon/{name}/analysis/stream` con `fetch` + `response.body.getReader()`,
+parseando eventos SSE (`data: {...}\n\n`) a mano — no un `EventSource`, porque
+`EventSource` nativo del navegador solo soporta `GET` (y esto es un `POST`, a
+propósito: es una acción con costo real, no algo que se dispare solo).
+
+Un detalle de estado que vale la pena explicar: el hook tiene un status
+`"streaming"` además de `"loading"` — `"loading"` es "pedido en vuelo, todavía sin
+texto", `"streaming"` es "ya hay texto parcial, puede seguir llegando más". El botón
+queda deshabilitado en ambos, pero la UI solo puede mostrar el `<span>` de cursor
+parpadeante cuando hay algo que mostrar. Sin esa distinción, `PokemonCard` no tendría
+forma de saber si mostrar "generando..." o el texto que ya llegó.
+
+El test de esto (`PokemonCard.test.tsx`) arma un `ReadableStream` real controlado a
+mano (un `push(delta)` por chunk) en vez de mockear una sola respuesta — así se puede
+verificar el estado intermedio "streaming" con texto parcial en pantalla, no solo el
+resultado final.
 
 ## Lo que dice el linter, y qué hicimos con cada warning
 

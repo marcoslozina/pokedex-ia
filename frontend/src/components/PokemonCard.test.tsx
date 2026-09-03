@@ -17,6 +17,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// El análisis IA viaja como SSE (ver api/pokemonApi.ts streamAnalysis), no
+// como un fetch de una sola respuesta — este helper arma un stream que la
+// prueba controla a mano, chunk por chunk, para poder verificar el estado
+// intermedio "streaming" y no solo el final.
+function makeControlledSSEResponse() {
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c;
+    },
+  });
+  return {
+    response: new Response(stream, {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    }),
+    push(delta: string) {
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta })}\n\n`));
+    },
+    done() {
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  };
+}
+
 describe("PokemonCard", () => {
   it("muestra nombre, tipos, stats y habilidades del Pokémon", () => {
     render(<PokemonCard pokemon={PIKACHU} />);
@@ -27,13 +54,10 @@ describe("PokemonCard", () => {
     expect(screen.getByText("55")).toBeInTheDocument(); // attack
   });
 
-  it("al hacer click en 'Generar análisis IA' muestra loading y después el texto", async () => {
+  it("al hacer click en 'Generar análisis IA' muestra loading, después texto parcial en streaming, y el texto final", async () => {
     const user = userEvent.setup();
-    let resolveFetch: (value: Response) => void;
-    const pending = new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-    });
-    vi.stubGlobal("fetch", vi.fn().mockReturnValue(pending));
+    const sse = makeControlledSSEResponse();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sse.response));
 
     render(<PokemonCard pokemon={PIKACHU} />);
 
@@ -43,12 +67,14 @@ describe("PokemonCard", () => {
     expect(await screen.findByText(/generando análisis/i)).toBeInTheDocument();
     expect(button).toBeDisabled();
 
-    resolveFetch!(
-      new Response(JSON.stringify({ name: "pikachu", analysis: "Es rápido pero frágil." }), {
-        status: 200,
-      })
-    );
+    sse.push("Es rápido");
+    expect(await screen.findByText("Es rápido", { exact: false })).toBeInTheDocument();
+    expect(button).toBeDisabled(); // sigue en streaming, no se puede volver a disparar
+
+    sse.push(" pero frágil.");
+    sse.done();
 
     expect(await screen.findByText("Es rápido pero frágil.")).toBeInTheDocument();
+    expect(button).not.toBeDisabled();
   });
 });
