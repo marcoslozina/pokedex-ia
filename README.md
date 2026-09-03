@@ -4,7 +4,8 @@ Challenge auto-impuesto para entrenar dominio de **FastAPI (Python) + React +
 integración con un LLM**, en el mismo formato que `../fullstack-js-challenge/`: un
 enunciado con contrato exacto, resuelto en fases documentadas.
 
-**Estado: implementado — requisitos obligatorios + 2 opcionales (cache TTL, Docker).**
+**Estado: implementado — requisitos obligatorios + 3 opcionales (cache TTL, historial,
+Docker), lint limpio en ambos lados, primer commit hecho.**
 
 - [`ENUNCIADO.md`](./ENUNCIADO.md) — el contrato completo: endpoints, schemas JSON,
   requisitos técnicos.
