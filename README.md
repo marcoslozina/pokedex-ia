@@ -75,7 +75,7 @@ crash. Verificado en este mismo desarrollo: ver `backend/README.md`, sección
 | Backend — cache TTL en memoria para `GET /pokemon/{name}` | Hecho (opcional) |
 | Frontend — `AbortController` (evita carrera de requests en la búsqueda) | Hecho (opcional) |
 | Frontend — historial de últimas 5 búsquedas (`localStorage`) | Hecho (opcional) |
-| Docker Compose (backend + frontend) | Hecho (opcional) — build y runtime verificados |
+| Docker Compose (backend + frontend) | Hecho (opcional) — build y runtime verificados; se encontró y arregló un bug real (`uv run` sin `--no-sync` bajaba deps de dev en cada arranque del contenedor, ver `backend/README.md`) |
 | Backend — lint (`ruff`) | Hecho — 0 findings |
 | Frontend — lint (`oxlint`) | Hecho — 0 warnings (2 originales resueltos: uno refactorizado, uno documentado con `oxlint-disable` + motivo, ver `frontend/README.md`) |
 | Streaming (SSE) del análisis IA | No implementado — próximo prompt suelto de la Fase 10 |
