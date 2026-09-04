@@ -1,8 +1,9 @@
 # Pokédex IA — FastAPI + React + LLM Challenge
 
 Challenge auto-impuesto para entrenar dominio de **FastAPI (Python) + React +
-integración con un LLM**, en el mismo formato que `../fullstack-js-challenge/`: un
-enunciado con contrato exacto, resuelto en fases documentadas.
+integración con un LLM**, en el mismo formato que otro challenge personal resuelto en
+Node/Express/React (`fullstack-js-challenge`, en un repo aparte): un enunciado con
+contrato exacto, resuelto en fases documentadas.
 
 **Estado: implementado — TODOS los requisitos obligatorios y TODOS los opcionales del
 enunciado (cache TTL, historial, Docker, streaming, rate limiting, structured output),
