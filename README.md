@@ -1,46 +1,50 @@
 # Pokédex IA — FastAPI + React + LLM Challenge
 
-Challenge auto-impuesto para entrenar dominio de **FastAPI (Python) + React +
-integración con un LLM**, en el mismo formato que otro challenge personal resuelto en
-Node/Express/React (`fullstack-js-challenge`, en un repo aparte): un enunciado con
-contrato exacto, resuelto en fases documentadas.
+A self-imposed challenge to practice **FastAPI (Python) + React + LLM integration**, in the
+same format as another personal challenge solved in Node/Express/React
+(`fullstack-js-challenge`, in a separate repo): a statement with an exact contract, solved in
+documented phases.
 
-**Estado: implementado — TODOS los requisitos obligatorios y TODOS los opcionales del
-enunciado (cache TTL, historial, Docker, streaming, rate limiting, structured output),
-lint limpio en ambos lados.**
+**Status: implemented — ALL the required and ALL the optional items of the statement
+(TTL cache, history, Docker, streaming, rate limiting, structured output), lint clean on both
+sides.**
 
-- [`ENUNCIADO.md`](./ENUNCIADO.md) — el contrato completo: endpoints, schemas JSON,
-  requisitos técnicos.
-- [`PROMPTS_DESARROLLO_INCREMENTAL.md`](./PROMPTS_DESARROLLO_INCREMENTAL.md) — la
-  secuencia de prompts fase por fase que se usó para construirlo.
-- [`backend/README.md`](./backend/README.md) — endpoints, decisiones de diseño,
-  estructura del backend.
-- [`frontend/README.md`](./frontend/README.md) — componentes, hooks, decisiones de
-  diseño del frontend.
+> The rest of the documentation (`ENUNCIADO.md`, `PROMPTS_DESARROLLO_INCREMENTAL.md`,
+> `backend/README.md`, `frontend/README.md`) is written in Spanish. This README is the English
+> entry point. License: MIT.
 
-## Arquitectura
+- [`ENUNCIADO.md`](./ENUNCIADO.md) — the full contract: endpoints, JSON schemas, technical
+  requirements (Spanish).
+- [`PROMPTS_DESARROLLO_INCREMENTAL.md`](./PROMPTS_DESARROLLO_INCREMENTAL.md) — the phase-by-phase
+  sequence of prompts used to build it (Spanish).
+- [`backend/README.md`](./backend/README.md) — endpoints, design decisions, backend structure
+  (Spanish).
+- [`frontend/README.md`](./frontend/README.md) — components, hooks, frontend design decisions
+  (Spanish).
+
+## Architecture
 
 ```
-Frontend (React+Vite, :5173)  --->  Backend (FastAPI, :8000)  --->  PokeAPI (pública)
-     browser fetch                   proxy + reshape + cache          fuente de datos
-     a localhost:8000                        |
+Frontend (React+Vite, :5173)  --->  Backend (FastAPI, :8000)  --->  PokeAPI (public)
+     browser fetch                   proxy + reshape + cache          data source
+     to localhost:8000                       |
                                               v
                                         OpenAI API (LLM)
-                                     análisis competitivo
+                                     competitive analysis
 ```
 
-El frontend le pega al backend directamente desde el navegador (`localhost:8000`,
-hardcodeado con CORS habilitado). El backend es el único que habla con PokeAPI y con
-OpenAI — la API key del LLM nunca sale del backend.
+The frontend calls the backend directly from the browser (`localhost:8000`, hardcoded, with CORS
+enabled). The backend is the only one that talks to PokeAPI and OpenAI — the LLM API key never
+leaves the backend.
 
-## Correrlo
+## Running it
 
-### Opción A — local, dos terminales
+### Option A — local, two terminals
 
 ```bash
 # terminal 1
 cd backend
-cp env.example .env    # completá OPENAI_API_KEY
+cp env.example .env    # fill in OPENAI_API_KEY
 uv sync
 uv run uvicorn app.main:app --reload   # http://localhost:8000
 
@@ -50,77 +54,73 @@ npm install
 npm run dev             # http://localhost:5173
 ```
 
-### Opción B — Docker Compose
+### Option B — Docker Compose
 
 ```bash
-cp backend/env.example backend/.env   # completá OPENAI_API_KEY (opcional, ver abajo)
+cp backend/env.example backend/.env   # fill in OPENAI_API_KEY (optional, see below)
 docker compose up --build
 ```
 
-Sin `OPENAI_API_KEY` real, todo funciona igual salvo `POST /pokemon/{name}/analysis`,
-que responde un 502 controlado en vez de generar un análisis — nunca un 500 ni un
-crash. Verificado en este mismo desarrollo: ver `backend/README.md`, sección
-"Decisiones de diseño".
+Without a real `OPENAI_API_KEY`, everything works except `POST /pokemon/{name}/analysis`, which
+returns a controlled 502 instead of generating an analysis — never a 500 or a crash. Verified
+during this same development: see `backend/README.md`, section "Decisiones de diseño".
 
-## Qué está implementado
+## What is implemented
 
-| Item | Estado |
+| Item | Status |
 |---|---|
-| Backend — `GET /pokemon/{name}` (fetch PokeAPI, reshape, 404 controlado) | Hecho (obligatorio) |
-| Backend — `POST /pokemon/{name}/analysis` (integración LLM, errores controlados) | Hecho (obligatorio) |
-| Backend — arquitectura en capas (routers/services/schemas/core) | Hecho (obligatorio) |
-| Backend — tests pytest + respx (red) + mock del LLM, sin tocar internet real | Hecho (obligatorio) — 19/19 passing |
-| Frontend — búsqueda con debounce + tabla/card de datos | Hecho (obligatorio) |
-| Frontend — hooks funcionales (`usePokemon`, `useAnalysis`, custom hook de debounce) | Hecho (obligatorio) |
-| Frontend — botón de análisis IA separado, con su propio loading | Hecho (obligatorio) |
-| Frontend — tests Vitest + RTL mockeando `fetch` | Hecho (obligatorio) — 11/11 passing |
-| Backend — cache TTL en memoria para `GET /pokemon/{name}` | Hecho (opcional) |
-| Frontend — `AbortController` (evita carrera de requests en la búsqueda) | Hecho (opcional) |
-| Frontend — historial de últimas 5 búsquedas (`localStorage`) | Hecho (opcional) |
-| Docker Compose (backend + frontend) | Hecho (opcional) — build y runtime verificados; se encontró y arregló un bug real (`uv run` sin `--no-sync` bajaba deps de dev en cada arranque del contenedor, ver `backend/README.md`) |
-| Backend — lint (`ruff`) | Hecho — 0 findings |
-| Frontend — lint (`oxlint`) | Hecho — 0 warnings (2 originales resueltos: uno refactorizado, uno documentado con `oxlint-disable` + motivo, ver `frontend/README.md`) |
-| Streaming (SSE) del análisis IA | Hecho (opcional) — `POST /pokemon/{name}/analysis/stream`, verificado con tests (pre-flight vs mid-stream error) y en navegador; falta ver el texto real apareciendo palabra por palabra, eso necesita tu `OPENAI_API_KEY` |
-| Rate limiting en `/analysis` y `/analysis/stream` | Hecho (opcional) — 5/60s por IP, compartido entre ambos endpoints, verificado con tests y en vivo (curl) |
-| Structured output del LLM (JSON tipado en vez de texto libre) | Hecho (opcional) — `POST /pokemon/{name}/analysis/structured` con `client.chat.completions.parse` + Pydantic, botón separado en el frontend, verificado con tests y en navegador |
+| Backend — `GET /pokemon/{name}` (fetch PokeAPI, reshape, controlled 404) | Done (required) |
+| Backend — `POST /pokemon/{name}/analysis` (LLM integration, controlled errors) | Done (required) |
+| Backend — layered architecture (routers/services/schemas/core) | Done (required) |
+| Backend — pytest tests + respx (network) + LLM mock, never touching the real internet | Done (required) — 19/19 passing |
+| Frontend — search with debounce + data table/card | Done (required) |
+| Frontend — functional hooks (`usePokemon`, `useAnalysis`, custom debounce hook) | Done (required) |
+| Frontend — separate AI analysis button, with its own loading state | Done (required) |
+| Frontend — Vitest + RTL tests mocking `fetch` | Done (required) — 11/11 passing |
+| Backend — in-memory TTL cache for `GET /pokemon/{name}` | Done (optional) |
+| Frontend — `AbortController` (avoids request races in the search) | Done (optional) |
+| Frontend — history of the last 5 searches (`localStorage`) | Done (optional) |
+| Docker Compose (backend + frontend) | Done (optional) — build and runtime verified; a real bug was found and fixed (`uv run` without `--no-sync` downloaded dev dependencies on every container start, see `backend/README.md`) |
+| Backend — lint (`ruff`) | Done — 0 findings |
+| Frontend — lint (`oxlint`) | Done — 0 warnings (2 original ones resolved: one refactored, one documented with `oxlint-disable` + reason, see `frontend/README.md`) |
+| Streaming (SSE) of the AI analysis | Done (optional) — `POST /pokemon/{name}/analysis/stream`, verified with tests (pre-flight vs mid-stream error) and in a browser; seeing the real text appear word by word is still missing, that needs your `OPENAI_API_KEY` |
+| Rate limiting on `/analysis` and `/analysis/stream` | Done (optional) — 5 per 60s per IP, shared between both endpoints, verified with tests and live (curl) |
+| Structured LLM output (typed JSON instead of free text) | Done (optional) — `POST /pokemon/{name}/analysis/structured` with `client.chat.completions.parse` + Pydantic, separate button in the frontend, verified with tests and in a browser |
 
-## Checklist final (auto-evaluación, mismo criterio que `fullstack-js-challenge/`)
+## Final checklist (self-assessment, same criteria as `fullstack-js-challenge/`)
 
-- [x] `uv sync && uv run uvicorn app.main:app` levanta el backend sin tocar nada más
-      que copiar `.env`.
-- [x] `uv run pytest` corre y pasa (19/19) sin depender de internet ni de una API key real.
-- [x] `npm install && npm run dev` levanta el frontend y muestra datos reales de PokeAPI.
-- [x] `npm run test` corre y pasa (11/11) mockeando `fetch`.
-- [x] `uv run ruff check .` y `npm run lint` corren limpios (0 findings).
-- [x] El JSON de `/pokemon/{name}` calza exacto con el contrato de `ENUNCIADO.md`.
-- [x] `docker compose up --build` levanta ambos servicios y responden (verificado).
-- [x] La API key del LLM nunca llega al frontend — vive solo en `backend/.env`
-      (git-ignorado).
-- [x] Un 404 de Pokémon en `/analysis` corta ANTES de llamar al LLM (test dedicado:
+- [x] `uv sync && uv run uvicorn app.main:app` starts the backend with nothing else to do
+      besides copying `.env`.
+- [x] `uv run pytest` runs and passes (19/19) without depending on the internet or a real API key.
+- [x] `npm install && npm run dev` starts the frontend and shows real PokeAPI data.
+- [x] `npm run test` runs and passes (11/11) mocking `fetch`.
+- [x] `uv run ruff check .` and `npm run lint` run clean (0 findings).
+- [x] The JSON of `/pokemon/{name}` matches the contract in `ENUNCIADO.md` exactly.
+- [x] `docker compose up --build` starts both services and they respond (verified).
+- [x] The LLM API key never reaches the frontend — it lives only in `backend/.env`
+      (git-ignored).
+- [x] A Pokémon 404 on `/analysis` stops BEFORE calling the LLM (dedicated test:
       `test_post_analysis_pokemon_not_found_never_calls_llm`).
 
-- [x] Verificado en un navegador real (Chrome, vía claude-in-chrome): búsqueda de
-      "pikachu" renderiza la card completa, sprite, tipos, stats y habilidades. Acá
-      apareció un bug real de CSS (layout comprimido por una mala interacción
-      `margin: auto` + flexbox del `#root` de Vite) — ver "Decisiones de diseño" en
-      `frontend/README.md` para el detalle. Ya arreglado y re-verificado.
-- [x] El botón "Generar análisis IA" probado en navegador sin `OPENAI_API_KEY`: muestra
-      el error controlado del backend en pantalla, no crashea ni queda colgado.
+- [x] Verified in a real browser (Chrome, via claude-in-chrome): searching for "pikachu"
+      renders the full card, sprite, types, stats and abilities. A real CSS bug showed up
+      there (compressed layout from a bad interaction between `margin: auto` and the Vite
+      `#root` flexbox) — see "Decisiones de diseño" in `frontend/README.md` for the detail.
+      Already fixed and re-verified.
+- [x] The "Generar análisis IA" button tested in a browser without `OPENAI_API_KEY`: it shows
+      the backend's controlled error on screen, it neither crashes nor hangs.
 
-- [x] 404 verificado en navegador: buscar un nombre inexistente muestra "No existe ese
-      Pokémon." al toque, sin romper la búsqueda siguiente (probado encadenando una
-      búsqueda inválida → una válida, sin residuos del estado anterior en pantalla).
-- [x] Cache TTL verificado con evidencia real (no solo el test): primer `GET
-      /pokemon/charizard` tardó 0.15s (viaje real a PokeAPI), el segundo y tercero
-      0.0007-0.0009s — ~200x más rápido, cache hit confirmado contra el server
-      corriendo de verdad.
-- [ ] `AbortController` (carrera de requests) — verificado solo por el test unitario
-      con una promesa controlada a mano (`PokemonCard.test.tsx`), no manualmente en
-      navegador. Es intencional: nuestro backend responde en <1ms con cache, así que
-      ganarle la carrera a propósito escribiendo rápido no es reproducible de forma
-      confiable a mano — un test con promesas controladas es la herramienta correcta
-      para esto, no clickear rápido.
+- [x] 404 verified in a browser: searching for a non-existent name shows "No existe ese
+      Pokémon." right away, without breaking the next search (tested by chaining an invalid
+      search → a valid one, with no leftovers from the previous state on screen).
+- [x] TTL cache verified with real evidence (not just the test): the first `GET
+      /pokemon/charizard` took 0.15s (a real trip to PokeAPI), the second and third
+      0.0007-0.0009s — ~200x faster, cache hit confirmed against the really running server.
+- [ ] `AbortController` (request race) — verified only by the unit test with a hand-controlled
+      promise (`PokemonCard.test.tsx`), not manually in a browser. This is intentional: our
+      backend answers in <1ms with the cache, so deliberately winning the race by typing fast
+      is not reliably reproducible by hand — a test with controlled promises is the right tool
+      for this, not clicking fast.
 
-Pendiente: probar el camino feliz del LLM con una `OPENAI_API_KEY` real cargada en
-`backend/.env` — nunca se ejecutó ese código contra el proveedor real, solo el camino
-de error (sin key).
+Pending: try the LLM happy path with a real `OPENAI_API_KEY` loaded in `backend/.env` — that
+code was never executed against the real provider, only the error path (without a key).
