@@ -1,26 +1,44 @@
-# Pokédex IA — FastAPI + React + LLM Challenge
+# Pokédex IA: FastAPI + React + LLM
 
-A self-imposed challenge to practice **FastAPI (Python) + React + LLM integration**, in the
-same format as another personal challenge solved in Node/Express/React
-(`fullstack-js-challenge`, in a separate repo): a statement with an exact contract, solved in
-documented phases.
+> **A Pokémon search with an AI competitive analysis**, built as a self-imposed challenge with an exact contract: FastAPI backend, React frontend, and an LLM behind controlled errors.
 
-**Status: implemented — ALL the required and ALL the optional items of the statement
-(TTL cache, history, Docker, streaming, rate limiting, structured output), lint clean on both
-sides.**
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> The rest of the documentation (`ENUNCIADO.md`, `PROMPTS_DESARROLLO_INCREMENTAL.md`,
-> `backend/README.md`, `frontend/README.md`) is written in Spanish. This README is the English
-> entry point. License: MIT.
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-API-412991)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
 
-- [`ENUNCIADO.md`](./ENUNCIADO.md) — the full contract: endpoints, JSON schemas, technical
-  requirements (Spanish).
-- [`PROMPTS_DESARROLLO_INCREMENTAL.md`](./PROMPTS_DESARROLLO_INCREMENTAL.md) — the phase-by-phase
-  sequence of prompts used to build it (Spanish).
-- [`backend/README.md`](./backend/README.md) — endpoints, design decisions, backend structure
-  (Spanish).
-- [`frontend/README.md`](./frontend/README.md) — components, hooks, frontend design decisions
-  (Spanish).
+### At a glance
+
+| | |
+|---|---|
+| **What** | Search a Pokémon (PokeAPI data, reshaped by the backend) and ask an LLM for a competitive analysis |
+| **LLM features** | Plain analysis, streaming over SSE, and structured output (typed JSON with Pydantic) |
+| **Resilience** | TTL cache, rate limiting (5 per minute per IP), and a controlled 502 when the LLM fails, never a 500 |
+| **Security** | The LLM key lives only in the backend; a Pokémon 404 stops before any LLM call |
+| **Tested** | 19 backend tests (pytest + respx, no real network) and 11 frontend tests (Vitest + RTL); ruff and oxlint clean |
+| **Scope** | Every required and every optional item of the [statement](ENUNCIADO.md) |
+
+## Quick start
+
+```bash
+cp backend/env.example backend/.env    # add OPENAI_API_KEY to try the AI analysis
+docker compose up --build              # frontend http://localhost:5173, API http://localhost:8000
+```
+
+Without a key, everything works except the AI analysis, which answers a controlled 502.
+
+```bash
+curl -s localhost:8000/pokemon/pikachu
+```
+
+Run without Docker, or run the tests: see [Running it](#running-it).
 
 ## Architecture
 
@@ -64,6 +82,15 @@ docker compose up --build
 Without a real `OPENAI_API_KEY`, everything works except `POST /pokemon/{name}/analysis`, which
 returns a controlled 502 instead of generating an analysis — never a 500 or a crash. Verified
 during this same development: see `backend/README.md`, section "Decisiones de diseño".
+
+## Documents
+
+The rest of the documentation is in Spanish; this README is the English entry point.
+
+- [`ENUNCIADO.md`](./ENUNCIADO.md): the full contract, with endpoints, JSON schemas and technical requirements.
+- [`PROMPTS_DESARROLLO_INCREMENTAL.md`](./PROMPTS_DESARROLLO_INCREMENTAL.md): the phase-by-phase prompts used to build it.
+- [`backend/README.md`](./backend/README.md): endpoints, design decisions, backend structure.
+- [`frontend/README.md`](./frontend/README.md): components, hooks, frontend design decisions.
 
 ## What is implemented
 
@@ -124,3 +151,17 @@ during this same development: see `backend/README.md`, section "Decisiones de di
 
 Pending: try the LLM happy path with a real `OPENAI_API_KEY` loaded in `backend/.env` — that
 code was never executed against the real provider, only the error path (without a key).
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Backend | Python 3.11+, FastAPI, httpx, Pydantic, OpenAI SDK, uv |
+| Frontend | React, TypeScript, Vite |
+| Tests | pytest, respx, Vitest, React Testing Library |
+| Quality | ruff, oxlint |
+| Run | Docker Compose |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
